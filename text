@@ -1,0 +1,45 @@
+json для GET И POST almaty и astana
+{
+  "id": 1,
+  "flight_number": "KC123",
+  "destination": "Astana",
+  "departure_time": "2026-05-25T15:30:00",
+  "base_price": 40000,
+  "baggage_included": false,
+  "available_seats": 50
+}
+{
+  "flight_number": "KC456",
+  "destination": "Almaty",
+  "departure_time": "2026-06-01T10:00:00",
+  "base_price": 55000,
+  "baggage_included": true,
+  "available_seats": 80
+}
+{
+  "flight_number": "KC789",
+  "destination": "Almaty",
+  "departure_time": "2026-06-03T14:30:00",
+  "base_price": 62000,
+  "baggage_included": false,
+  "available_seats": 35
+}
+измениние через пут
+{
+  "id": 1,
+  "flight_number": "KC999",
+  "destination": "Almaty",
+  "departure_time": "2026-05-26T18:00:00",
+  "base_price": 70000,
+  "baggage_included": true,
+  "available_seats": 80
+}
+ошибочный json для  валидации available_seats.
+{
+  "flight_number": "TEST",
+  "destination": "Astana",
+  "departure_time": "2026-06-05T12:00:00",
+  "base_price": 10000,
+  "baggage_included": false,
+  "available_seats": -5
+}

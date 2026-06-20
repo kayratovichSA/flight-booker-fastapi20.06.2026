@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Пользователь</title>
+<style>
+body{margin:0;font-family:Arial;background:#f3f6fb}
+.header{background:#0575ff;color:white;padding:18px;text-align:center;font-size:26px;font-weight:bold}
+.container{width:90%;margin:auto}
+.card,.panel{background:white;margin:18px 0;padding:20px;border-radius:16px;box-shadow:0 8px 20px #0001}
+button{background:#0575ff;color:white;border:none;padding:10px 18px;border-radius:9px;cursor:pointer}
+input,select{padding:10px;margin:5px;border-radius:8px;border:1px solid #ccc}
+.price{font-size:22px;color:#0575ff;font-weight:bold}
+.logout{float:right;background:#222}
+</style>
+</head>
+<body>
+
+<div class="header">
+✈ Кабинет пользователя
+<button class="logout" onclick="logout()">Выйти</button>
+</div>
+
+<div class="container">
+<div class="panel">
+<h2 id="welcome"></h2>
+<input id="searchDest" placeholder="Поиск по направлению">
+<button onclick="loadFlights()">Найти рейсы</button>
+</div>
+
+<h2>Доступные рейсы</h2>
+<div id="flights"></div>
+
+<h2>Мои билеты</h2>
+<div id="myBookings"></div>
+</div>
+
+<script>
+let user = JSON.parse(localStorage.getItem("user"));
+if(!user || user.role !== "user") location.href = "/";
+
+document.getElementById("welcome").innerText = "Здравствуйте, " + user.full_name;
+
+async function loadFlights(){
+    let dest = document.getElementById("searchDest").value;
+    let url = "/flights";
+    if(dest) url += "?destination=" + encodeURIComponent(dest);
+
+    let res = await fetch(url);
+    let flights = await res.json();
+
+    let html = "";
+    flights.forEach(f => {
+        html += `
+        <div class="card">
+            <h3>${f.flight_number}</h3>
+            <p><b>Направление:</b> ${f.destination}</p>
+            <p><b>Вылет:</b> ${f.departure_time}</p>
+            <p><b>Мест:</b> ${f.available_seats}</p>
+            <p class="price">${f.base_price} ₸</p>
+
+            <select id="class_${f.id}">
+                <option value="economy">Эконом</option>
+                <option value="business">Бизнес</option>
+            </select>
+
+            <label>
+                <input type="checkbox" id="bag_${f.id}">
+                Доп. багаж
+            </label>
+
+            <button onclick="book(${f.id})">Забронировать</button>
+        </div>`;
+    });
+
+    document.getElementById("flights").innerHTML = html;
+}
+
+async function book(flightId){
+    let data = {
+        user_id: user.id,
+        flight_id: flightId,
+        class_type: document.getElementById("class_" + flightId).value,
+        extra_baggage: document.getElementById("bag_" + flightId).checked
+    };
+
+    let res = await fetch("/bookings", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(data)
+    });
+
+    if(res.ok){
+        let result = await res.json();
+        alert("Билет забронирован. Цена: " + result.final_price + " ₸");
+        loadFlights();
+        loadMyBookings();
+    } else {
+        alert("Ошибка бронирования");
+    }
+}
+
+async function loadMyBookings(){
+    let res = await fetch("/bookings/user/" + user.id);
+    let bookings = await res.json();
+
+    let html = "";
+    bookings.forEach(b => {
+        html += `
+        <div class="card">
+            <h3>Билет №${b.id}</h3>
+            <p><b>Рейс:</b> ${b.flight_number}</p>
+            <p><b>Направление:</b> ${b.destination}</p>
+            <p><b>Вылет:</b> ${b.departure_time}</p>
+            <p><b>Класс:</b> ${b.class_type}</p>
+            <p class="price">${b.final_price} ₸</p>
+        </div>`;
+    });
+
+    document.getElementById("myBookings").innerHTML = html;
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    location.href = "/";
+}
+
+loadFlights();
+loadMyBookings();
+</script>
+
+</body>
+</html>

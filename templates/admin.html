@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Админка</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#f3f6fb}
+.header{background:#222;color:white;padding:18px;text-align:center;font-size:26px;font-weight:bold}
+.container{width:92%;margin:auto}
+.card,.panel{background:white;margin:18px 0;padding:20px;border-radius:16px;box-shadow:0 8px 20px #0001}
+input,select{padding:10px;margin:5px;border-radius:8px;border:1px solid #ccc}
+button{background:#0575ff;color:white;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;margin:3px}
+.delete{background:#d70000}
+.green{background:#0a8f3c}
+.logout{float:right;background:#555}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+⚙ Админ-панель
+<button class="logout" onclick="logout()">Выйти</button>
+</div>
+
+<div class="container">
+
+<div class="panel">
+<h2>Создать рейс</h2>
+
+<input id="flight_number" placeholder="Номер рейса">
+<input id="destination" placeholder="Направление">
+<input id="departure_time" type="datetime-local">
+<input id="base_price" placeholder="Цена">
+<input id="available_seats" placeholder="Места">
+
+<select id="baggage_included">
+<option value="true">Багаж включен</option>
+<option value="false">Багаж не включен</option>
+</select>
+
+<button onclick="createFlight()">Создать рейс</button>
+</div>
+
+<div class="grid">
+
+<div>
+<h2>Рейсы</h2>
+<div id="flights"></div>
+</div>
+
+<div>
+<h2>Пользователи</h2>
+<div id="users"></div>
+
+<h2>Все билеты</h2>
+<div id="bookings"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+let admin = JSON.parse(localStorage.getItem("user"));
+
+if(!admin || admin.role !== "admin"){
+    location.href = "/";
+}
+
+async function createFlight(){
+    let data = {
+        flight_number: document.getElementById("flight_number").value,
+        destination: document.getElementById("destination").value,
+        departure_time: document.getElementById("departure_time").value,
+        base_price: Number(document.getElementById("base_price").value),
+        baggage_included: document.getElementById("baggage_included").value === "true",
+        available_seats: Number(document.getElementById("available_seats").value)
+    };
+
+    await fetch("/flights", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(data)
+    });
+
+    loadFlights();
+}
+
+async function loadFlights(){
+    let res = await fetch("/flights");
+    let flights = await res.json();
+
+    let html = "";
+
+    flights.forEach(f => {
+        html += `
+        <div class="card">
+            <h3>${f.flight_number}</h3>
+            <p><b>Направление:</b> ${f.destination}</p>
+            <p><b>Вылет:</b> ${f.departure_time}</p>
+            <p><b>Цена:</b> ${f.base_price} ₸</p>
+            <p><b>Мест:</b> ${f.available_seats}</p>
+            <p><b>Багаж:</b> ${f.baggage_included ? "Да" : "Нет"}</p>
+
+            <button onclick="editFlight(${f.id}, '${f.flight_number}', '${f.destination}', '${f.departure_time}', ${f.base_price}, ${f.baggage_included}, ${f.available_seats})">
+                Редактировать
+            </button>
+
+            <button class="delete" onclick="deleteFlight(${f.id})">
+                Удалить
+            </button>
+        </div>`;
+    });
+
+    document.getElementById("flights").innerHTML = html;
+}
+
+async function editFlight(id, num, dest, time, price, bag, seats){
+    let newNumber = prompt("Номер рейса:", num);
+    let newDest = prompt("Направление:", dest);
+    let newTime = prompt("Дата вылета:", time);
+    let newPrice = prompt("Цена:", price);
+    let newSeats = prompt("Места:", seats);
+    let newBag = confirm("Багаж включен? OK = Да, Отмена = Нет");
+
+    let data = {
+        flight_number: newNumber,
+        destination: newDest,
+        departure_time: newTime,
+        base_price: Number(newPrice),
+        baggage_included: newBag,
+        available_seats: Number(newSeats)
+    };
+
+    await fetch("/flights/" + id, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(data)
+    });
+
+    loadFlights();
+}
+
+async function deleteFlight(id){
+    if(!confirm("Удалить рейс?")) return;
+
+    await fetch("/flights/" + id, {
+        method:"DELETE"
+    });
+
+    loadFlights();
+}
+
+async function loadUsers(){
+    let res = await fetch("/users");
+    let users = await res.json();
+
+    let html = "";
+
+    users.forEach(u => {
+        html += `
+        <div class="card">
+            <h3>${u.full_name}</h3>
+            <p><b>Логин:</b> ${u.username}</p>
+            <p><b>Роль:</b> ${u.role}</p>
+
+            <button onclick="editUser(${u.id}, '${u.username}', '${u.full_name}', '${u.role}')">
+                Редактировать
+            </button>
+
+            <button class="green" onclick="openUserTickets(${u.id})">
+                Билеты пользователя
+            </button>
+
+            <button class="delete" onclick="deleteUser(${u.id})">
+                Удалить
+            </button>
+        </div>`;
+    });
+
+    document.getElementById("users").innerHTML = html;
+}
+
+async function editUser(id, username, fullName, role){
+    let newUsername = prompt("Логин:", username);
+    let newFullName = prompt("ФИО:", fullName);
+    let newPassword = prompt("Новый пароль:", "123456");
+    let newRole = prompt("Роль user/admin:", role);
+
+    if(!newUsername || !newFullName || !newPassword || !newRole){
+        alert("Данные не изменены");
+        return;
+    }
+
+    await fetch(`/users/${id}?username=${encodeURIComponent(newUsername)}&full_name=${encodeURIComponent(newFullName)}&password=${encodeURIComponent(newPassword)}&role=${encodeURIComponent(newRole)}`, {
+        method:"PUT"
+    });
+
+    loadUsers();
+}
+
+function openUserTickets(userId){
+    location.href = "/admin/user?user_id=" + userId;
+}
+
+async function deleteUser(id){
+    if(!confirm("Удалить пользователя?")) return;
+
+    await fetch("/users/" + id, {
+        method:"DELETE"
+    });
+
+    loadUsers();
+    loadBookings();
+}
+
+async function loadBookings(){
+    let res = await fetch("/bookings");
+    let bookings = await res.json();
+
+    let html = "";
+
+    if(bookings.length === 0){
+        html = "<div class='card'>Билетов пока нет</div>";
+    }
+
+    bookings.forEach(b => {
+        html += `
+        <div class="card">
+            <h3>Билет №${b.id}</h3>
+            <p><b>Пользователь:</b> ${b.full_name}</p>
+            <p><b>Логин:</b> ${b.username}</p>
+            <p><b>Рейс:</b> ${b.flight_number}</p>
+            <p><b>Направление:</b> ${b.destination}</p>
+            <p><b>Класс:</b> ${b.class_type}</p>
+            <p><b>Багаж:</b> ${b.extra_baggage ? "Да" : "Нет"}</p>
+            <p><b>Цена:</b> ${b.final_price} ₸</p>
+
+            <button class="delete" onclick="deleteBooking(${b.id})">
+                Удалить билет
+            </button>
+        </div>`;
+    });
+
+    document.getElementById("bookings").innerHTML = html;
+}
+
+async function deleteBooking(id){
+    if(!confirm("Удалить билет?")) return;
+
+    await fetch("/bookings/" + id, {
+        method:"DELETE"
+    });
+
+    loadBookings();
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    location.href = "/";
+}
+
+loadFlights();
+loadUsers();
+loadBookings();
+</script>
+
+</body>
+</html>

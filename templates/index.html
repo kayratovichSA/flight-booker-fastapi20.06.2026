@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Flight Booker — вход</title>
+<style>
+body{margin:0;font-family:Arial;background:#eef3fb}
+.box{width:380px;margin:80px auto;background:white;padding:30px;border-radius:18px;box-shadow:0 10px 25px #0002}
+h1{text-align:center;color:#0575ff}
+input,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ccc}
+button{background:#0575ff;color:white;border:none;font-weight:bold;cursor:pointer}
+.small{font-size:14px;text-align:center;color:#555}
+</style>
+</head>
+<body>
+
+<div class="box">
+<h1>✈ Flight Booker</h1>
+
+<h2>Вход</h2>
+<input id="loginUsername" placeholder="Логин">
+<input id="loginPassword" type="password" placeholder="Пароль">
+<button onclick="login()">Войти</button>
+
+<hr>
+
+<h2>Регистрация</h2>
+<input id="fullName" placeholder="ФИО">
+<input id="regUsername" placeholder="Логин">
+<input id="regPassword" type="password" placeholder="Пароль">
+<button onclick="register()">Зарегистрироваться</button>
+
+<p class="small">Админ: admin / admin</p>
+</div>
+
+<script>
+async function login(){
+    let form = new FormData();
+    form.append("username", document.getElementById("loginUsername").value);
+    form.append("password", document.getElementById("loginPassword").value);
+
+    let res = await fetch("/login", {method:"POST", body:form});
+
+    if(!res.ok){
+        alert("Неверный логин или пароль");
+        return;
+    }
+
+    let user = await res.json();
+    localStorage.setItem("user", JSON.stringify(user));
+
+    if(user.role === "admin"){
+        location.href = "/admin";
+    } else {
+        location.href = "/user";
+    }
+}
+
+async function register(){
+    let form = new FormData();
+    form.append("full_name", document.getElementById("fullName").value);
+    form.append("username", document.getElementById("regUsername").value);
+    form.append("password", document.getElementById("regPassword").value);
+
+    let res = await fetch("/register", {method:"POST", body:form});
+
+    if(res.ok){
+        alert("Регистрация успешна. Теперь войдите.");
+    } else {
+        alert("Такой пользователь уже есть");
+    }
+}
+</script>
+
+</body>
+</html>

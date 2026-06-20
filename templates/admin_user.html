@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Билеты пользователя</title>
+
+<style>
+body{font-family:Arial;background:#f3f6fb;margin:0}
+.header{background:#222;color:white;padding:18px;text-align:center;font-size:26px;font-weight:bold}
+.container{width:90%;margin:auto}
+.card{background:white;margin:18px 0;padding:20px;border-radius:16px;box-shadow:0 8px 20px #0001}
+button{background:#0575ff;color:white;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;margin:5px}
+.delete{background:#d70000}
+</style>
+</head>
+
+<body>
+
+<div class="header">🎫 Билеты пользователя</div>
+
+<div class="container">
+<button onclick="location.href='/admin'">← Назад в админку</button>
+
+<h2 id="title"></h2>
+<div id="tickets"></div>
+</div>
+
+<script>
+let admin = JSON.parse(localStorage.getItem("user"));
+if(!admin || admin.role !== "admin"){
+    location.href = "/";
+}
+
+let params = new URLSearchParams(location.search);
+let userId = params.get("user_id");
+
+async function loadTickets(){
+    let res = await fetch("/bookings/user/" + userId);
+    let tickets = await res.json();
+
+    document.getElementById("title").innerText = "Пользователь ID: " + userId;
+
+    let html = "";
+
+    if(tickets.length === 0){
+        html = "<div class='card'>У пользователя пока нет билетов</div>";
+    }
+
+    tickets.forEach(t => {
+        html += `
+        <div class="card">
+            <h3>Билет №${t.id}</h3>
+            <p><b>Рейс:</b> ${t.flight_number}</p>
+            <p><b>Направление:</b> ${t.destination}</p>
+            <p><b>Вылет:</b> ${t.departure_time}</p>
+            <p><b>Класс:</b> ${t.class_type}</p>
+            <p><b>Доп. багаж:</b> ${t.extra_baggage ? "Да" : "Нет"}</p>
+            <h3>${t.final_price} ₸</h3>
+
+            <button class="delete" onclick="deleteTicket(${t.id})">
+                Удалить билет
+            </button>
+        </div>`;
+    });
+
+    document.getElementById("tickets").innerHTML = html;
+}
+
+async function deleteTicket(id){
+    if(!confirm("Удалить билет пользователя?")) return;
+
+    await fetch("/bookings/" + id, {
+        method:"DELETE"
+    });
+
+    loadTickets();
+}
+
+loadTickets();
+</script>
+
+</body>
+</html>
